@@ -1,0 +1,21 @@
+{
+  "name": "@gravitydock/documents",
+  "version": "1.0.0",
+  "description": "Gravity Dock Documents package",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --outfile=dist/index.js --platform=browser --format=iife --global-name=__GravityDock_Package",
+    "build:gdpkg": "npm run build && node scripts/build-gdpkg.js",
+    "typecheck": "tsc --noEmit",
+    "dev": "npm run build -- --watch"
+  },
+  "devDependencies": {
+    "@gravitydock/types": "file:../types",
+    "adm-zip": "^0.5.10",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.7.3"
+  },
+  "dependencies": {
+    "fflate": "^0.8.2"
+  }
+}
