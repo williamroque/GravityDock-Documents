@@ -186,14 +186,19 @@ const defaults: DocumentThemeTokens = {
 
 function readToken(props: Record<string, any> | undefined, key: string, fallback: string): string {
     const raw = props?.[key];
-    if (typeof raw !== 'string' || !raw.trim() || raw.startsWith('theme:')) return fallback;
+    if (typeof raw !== 'string' || !raw.trim() || raw.startsWith('theme:') || raw === '#00000000') return fallback;
     return raw;
+}
+
+function readEnum<T extends string>(props: Record<string, any> | undefined, key: string, allowed: readonly T[], fallback: T): T {
+    const val = readToken(props, key, fallback);
+    return (allowed as readonly string[]).includes(val) ? (val as T) : fallback;
 }
 
 function readNum(props: Record<string, any> | undefined, key: string, fallback: number): number {
     const raw = props?.[key];
     if (typeof raw === 'number' && Number.isFinite(raw)) return raw;
-    if (typeof raw === 'string' && !raw.startsWith('theme:')) {
+    if (typeof raw === 'string' && !raw.startsWith('theme:') && raw !== '#00000000') {
         const n = Number(raw);
         if (Number.isFinite(n) && n > 0) return n;
     }
@@ -219,11 +224,11 @@ export function resolveDocumentTheme(props?: Record<string, any>): DocumentTheme
         bodySize: readNum(props, 'docBodySize', defaults.bodySize),
         lineHeight: readNum(props, 'docLineHeight', defaults.lineHeight),
         headingScale: readNum(props, 'docHeadingScale', defaults.headingScale),
-        pageSize: readToken(props, 'docPageSize', defaults.pageSize) as DocumentPageSize,
-        margins: readToken(props, 'docMargins', defaults.margins) as DocumentMargins,
-        headerFooter: readToken(props, 'docHeaderFooter', defaults.headerFooter) as DocumentHeaderFooter,
-        tableStyle: readToken(props, 'docTableStyle', defaults.tableStyle) as DocumentTableStyle,
-        paragraphSpacing: readToken(props, 'docParagraphSpacing', defaults.paragraphSpacing) as DocumentParagraphSpacing
+        pageSize: readEnum(props, 'docPageSize', ['Letter', 'A4', 'Legal'] as const, defaults.pageSize),
+        margins: readEnum(props, 'docMargins', ['normal', 'narrow', 'wide'] as const, defaults.margins),
+        headerFooter: readEnum(props, 'docHeaderFooter', ['none', 'page-numbers', 'title-and-page', 'full'] as const, defaults.headerFooter),
+        tableStyle: readEnum(props, 'docTableStyle', ['minimal', 'striped', 'bordered', 'academic-booktabs'] as const, defaults.tableStyle),
+        paragraphSpacing: readEnum(props, 'docParagraphSpacing', ['compact', 'normal', 'relaxed'] as const, defaults.paragraphSpacing)
     };
 }
 
