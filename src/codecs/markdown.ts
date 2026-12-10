@@ -314,12 +314,28 @@ export function parseMarkdownBlocks(src: string, footnotes: Record<string, Block
 
         const listMatch = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/.exec(line);
         if (listMatch) {
+            const baseIndent = listMatch[1].length;
             const ordered = /\d/.test(listMatch[2]);
             const start = ordered ? Number.parseInt(listMatch[2], 10) : undefined;
             const items: ListItem[] = [];
+
             while (i < lines.length) {
+                if (lines[i].trim() === '') {
+                    let peek = i + 1;
+                    while (peek < lines.length && lines[peek].trim() === '') peek++;
+                    if (peek < lines.length) {
+                        const nextM = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/.exec(lines[peek]);
+                        if (nextM && nextM[1].length === baseIndent && /\d/.test(nextM[2]) === ordered) {
+                            i = peek;
+                            continue;
+                        }
+                    }
+                    break;
+                }
+
                 const m = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/.exec(lines[i]);
-                if (!m) break;
+                if (!m || m[1].length !== baseIndent || /\d/.test(m[2]) !== ordered) break;
+
                 let itemText = m[3];
                 let checked: boolean | undefined;
                 const taskM = /^\[( |x|X)\]\s+(.*)$/.exec(itemText);
@@ -327,10 +343,30 @@ export function parseMarkdownBlocks(src: string, footnotes: Record<string, Block
                     checked = taskM[1].toLowerCase() === 'x';
                     itemText = taskM[2];
                 }
+                const childIndent = baseIndent + 2;
                 i++;
-                while (i < lines.length && /^\s{2,}[^\s-*+\d]/.test(lines[i])) {
-                    itemText += '\n' + lines[i].trim();
-                    i++;
+                while (i < lines.length) {
+                    const cur = lines[i];
+                    if (cur.trim() === '') {
+                        let peek = i + 1;
+                        while (peek < lines.length && lines[peek].trim() === '') peek++;
+                        if (peek < lines.length) {
+                            const lead = /^(\s*)/.exec(lines[peek])?.[1].length ?? 0;
+                            if (lead >= childIndent) {
+                                itemText += '\n';
+                                i++;
+                                continue;
+                            }
+                        }
+                        break;
+                    }
+                    const lead = /^(\s*)/.exec(cur)?.[1].length ?? 0;
+                    if (lead >= childIndent) {
+                        itemText += '\n' + cur.slice(Math.min(childIndent, lead));
+                        i++;
+                    } else {
+                        break;
+                    }
                 }
                 items.push({
                     ...(checked !== undefined ? { checked } : {}),
@@ -372,9 +408,30 @@ export function parseMarkdownBlocks(src: string, footnotes: Record<string, Block
     return blocks;
 }
 
+function coalesceInlines(inlines: Inline[]): Inline[] {
+    const out: Inline[] = [];
+    for (const node of inlines) {
+        const cur: Inline = 'children' in node && Array.isArray(node.children)
+            ? ({ ...node, children: coalesceInlines(node.children) } as Inline)
+            : node;
+        const prev = out[out.length - 1];
+        if (
+            prev &&
+            prev.kind === cur.kind &&
+            (prev.kind === 'strong' || prev.kind === 'emphasis' || prev.kind === 'strikethrough') &&
+            'children' in cur
+        ) {
+            prev.children = coalesceInlines([...prev.children, ...cur.children]);
+            continue;
+        }
+        out.push(cur);
+    }
+    return out;
+}
+
 function serializeInlines(inlines: Inline[], doc: GDDocument, diffStyle: DocumentEncodeOptions['diffStyle'] = 'redline'): string {
     let out = '';
-    for (const node of inlines) {
+    for (const node of coalesceInlines(inlines)) {
         switch (node.kind) {
             case 'text': {
                 if (diffStyle === 'clean-new' && (node.diff === 'removed')) break;
@@ -384,12 +441,22 @@ function serializeInlines(inlines: Inline[], doc: GDDocument, diffStyle: Documen
                 else out += node.value;
                 break;
             }
-            case 'strong':
-                out += `**${serializeInlines(node.children, doc, diffStyle)}**`;
+            case 'strong': {
+                const inner = serializeInlines(node.children, doc, diffStyle);
+                if (!inner.trim()) { out += inner; break; }
+                const lead = inner.match(/^\s*/)?.[0] || '';
+                const trail = inner.match(/\s*$/)?.[0] || '';
+                out += `${lead}**${inner.trim()}**${trail}`;
                 break;
-            case 'emphasis':
-                out += `*${serializeInlines(node.children, doc, diffStyle)}*`;
+            }
+            case 'emphasis': {
+                const inner = serializeInlines(node.children, doc, diffStyle);
+                if (!inner.trim()) { out += inner; break; }
+                const lead = inner.match(/^\s*/)?.[0] || '';
+                const trail = inner.match(/\s*$/)?.[0] || '';
+                out += `${lead}*${inner.trim()}*${trail}`;
                 break;
+            }
             case 'strikethrough':
                 out += `~~${serializeInlines(node.children, doc, diffStyle)}~~`;
                 break;

@@ -132,12 +132,19 @@ function renderBlocks(blocks: Block[], doc: GDDocument, diffStyle: 'redline' | '
                 const tag = block.ordered ? 'ol' : 'ul';
                 const startAttr = block.ordered && block.start && block.start !== 1 ? ` start="${block.start}"` : '';
                 const lis = block.items.map(item => {
+                    if (diffStyle === 'clean-new' && item.diff === 'removed') return '';
+                    if (diffStyle === 'clean-old' && item.diff === 'added') return '';
                     const check = item.checked !== undefined
                         ? `<input type="checkbox" disabled ${item.checked ? 'checked' : ''} class="gd-task-cb" /> `
                         : '';
-                    return `<li class="${item.checked !== undefined ? 'gd-task-item' : ''}">${check}${renderBlocks(item.children, doc, diffStyle, new Map())}</li>`;
+                    const itemCls = [
+                        item.checked !== undefined ? 'gd-task-item' : '',
+                        diffClass(item.diff, diffStyle).trim()
+                    ].filter(Boolean).join(' ');
+                    return `<li${itemCls ? ` class="${itemCls}"` : ''}>${check}${renderBlocks(item.children, doc, diffStyle, new Map())}</li>`;
                 }).join('');
-                out.push(`<${tag}${startAttr} class="gd-list${dCls}" data-block-index="${offset + idx}">${lis}</${tag}>`);
+                const listDiffCls = block.diff === 'modified' ? '' : dCls;
+                out.push(`<${tag}${startAttr} class="gd-list${listDiffCls}" data-block-index="${offset + idx}">${lis}</${tag}>`);
                 break;
             }
             case 'table': {
@@ -384,6 +391,9 @@ ${tableRules}
 .gd-block-add { background: var(--doc-diff-add-bg); border-left: 3px solid var(--doc-diff-add-fg); padding-left: 0.5em; }
 .gd-block-del { background: var(--doc-diff-del-bg); border-left: 3px solid var(--doc-diff-del-fg); padding-left: 0.5em; opacity: 0.85; }
 .gd-block-mod { border-left: 3px solid var(--doc-accent); padding-left: 0.5em; }
+.gd-block-add .gd-block-add,
+.gd-block-del .gd-block-del,
+.gd-block-mod .gd-block-mod { border-left: none; padding-left: 0; }
 `;
 }
 

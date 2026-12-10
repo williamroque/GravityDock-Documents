@@ -1,4 +1,4 @@
-import type { Block, DiffSummary, GDDocument, Inline, TableRow } from '@gravitydock/types';
+import type { Block, DiffSummary, GDDocument, Inline, ListItem, TableRow } from '@gravitydock/types';
 import { blockToText, createDocument, inlinesToText } from '../model/document';
 import type { DataframeValue } from './extract';
 
@@ -75,50 +75,31 @@ function diffInlines(a: Inline[], b: Inline[]): Inline[] {
     return out;
 }
 
-function markBlockDiff(block: Block, diff: 'added' | 'removed' | 'unchanged'): Block {
-    if (block.kind === 'thematicBreak' || block.kind === 'pageBreak') return block;
-    if (block.kind === 'paragraph' || block.kind === 'heading') {
-        const text = inlinesToText(block.children);
-        if (diff === 'unchanged') return { ...block, diff: 'unchanged' };
-        return { ...block, diff, children: [{ kind: 'text', value: text, diff }] };
-    }
-    return { ...block, diff };
+function markListItemDiff(item: ListItem, diff: 'added' | 'removed' | 'unchanged'): ListItem {
+    return {
+        ...item,
+        diff,
+        children: item.children.map(b => markBlockDiff(b, diff))
+    };
 }
 
-function diffTables(a: Block & { kind: 'table' }, b: Block & { kind: 'table' }): Block {
-    const rowText = (r: TableRow) => r.cells.map(c => c.children.map(blockToText).join(' ')).join(' | ');
-    const ops = myersDiff(a.rows, b.rows, (x, y) => rowText(x) === rowText(y));
-    const rows: TableRow[] = [];
-
-    for (const op of ops) {
-        if (op.type === 'eq') rows.push({ ...op.b, diff: 'unchanged' });
-        else if (op.type === 'del') rows.push({ ...op.a, diff: 'removed' });
-        else rows.push({ ...op.b, diff: 'added' });
-    }
-
-    return { ...b, rows, diff: 'modified' };
+function listItemText(item: ListItem): string {
+    return item.children.map(blockToText).join('\n');
 }
 
-function fingerprint(block: Block): string {
-    return `${block.kind}:${blockToText(block).replace(/\s+/g, ' ').trim()}`;
-}
-
-export interface DiffOptions {
-    granularity?: 'word' | 'block';
-    similarityThreshold?: number;
-}
-
-export interface DiffResult {
-    document: GDDocument;
-    changes: DataframeValue;
-    summary: DiffSummary & { identical: boolean };
-}
-
-export function diffDocuments(base: GDDocument, target: GDDocument, options: DiffOptions = {}): DiffResult {
-    const granularity = options.granularity ?? 'word';
-    const threshold = options.similarityThreshold ?? 0.45;
-    const ops = myersDiff(base.blocks, target.blocks, (a, b) => fingerprint(a) === fingerprint(b));
-
+function diffBlockSequences(
+    baseBlocks: Block[],
+    targetBlocks: Block[],
+    options: { granularity: 'word' | 'block'; threshold: number }
+): {
+    blocks: Block[];
+    addedBlocks: number;
+    removedBlocks: number;
+    modifiedBlocks: number;
+    unchangedBlocks: number;
+    changeRows: Array<Record<string, unknown>>;
+} {
+    const ops = myersDiff(baseBlocks, targetBlocks, (a, b) => fingerprint(a) === fingerprint(b));
     const resultBlocks: Block[] = [];
     const changeRows: Array<Record<string, unknown>> = [];
     let addedBlocks = 0;
@@ -148,7 +129,7 @@ export function diffDocuments(base: GDDocument, target: GDDocument, options: Dif
         const usedIns = new Set<number>();
         for (const delBlock of dels) {
             let bestIdx = -1;
-            let bestScore = threshold;
+            let bestScore = options.threshold;
             const delTxt = blockToText(delBlock);
 
             ins.forEach((insBlock, idx) => {
@@ -164,7 +145,7 @@ export function diffDocuments(base: GDDocument, target: GDDocument, options: Dif
                 usedIns.add(bestIdx);
                 const insBlock = ins[bestIdx];
                 modifiedBlocks++;
-                if (granularity === 'word' && (delBlock.kind === 'paragraph' || delBlock.kind === 'heading') && insBlock.kind === delBlock.kind) {
+                if (options.granularity === 'word' && (delBlock.kind === 'paragraph' || delBlock.kind === 'heading') && insBlock.kind === delBlock.kind) {
                     resultBlocks.push({
                         ...insBlock,
                         diff: 'modified',
@@ -172,6 +153,11 @@ export function diffDocuments(base: GDDocument, target: GDDocument, options: Dif
                     });
                 } else if (delBlock.kind === 'table' && insBlock.kind === 'table') {
                     resultBlocks.push(diffTables(delBlock, insBlock));
+                } else if (delBlock.kind === 'list' && insBlock.kind === 'list') {
+                    resultBlocks.push(diffLists(delBlock, insBlock, options));
+                } else if ((delBlock.kind === 'blockquote' || delBlock.kind === 'callout') && insBlock.kind === delBlock.kind) {
+                    const inner = diffBlockSequences(delBlock.children, insBlock.children, options);
+                    resultBlocks.push({ ...insBlock, diff: 'modified', children: inner.blocks });
                 } else {
                     resultBlocks.push(markBlockDiff(delBlock, 'removed'));
                     resultBlocks.push(markBlockDiff(insBlock, 'added'));
@@ -209,6 +195,132 @@ export function diffDocuments(base: GDDocument, target: GDDocument, options: Dif
             });
         });
     }
+
+    return { blocks: resultBlocks, addedBlocks, removedBlocks, modifiedBlocks, unchangedBlocks, changeRows };
+}
+
+function diffLists(
+    a: Block & { kind: 'list' },
+    b: Block & { kind: 'list' },
+    options: { granularity: 'word' | 'block'; threshold: number }
+): Block {
+    const ops = myersDiff(
+        a.items,
+        b.items,
+        (x, y) => listItemText(x).replace(/\s+/g, ' ').trim() === listItemText(y).replace(/\s+/g, ' ').trim()
+    );
+    const items: ListItem[] = [];
+    let i = 0;
+
+    while (i < ops.length) {
+        const op = ops[i];
+        if (op.type === 'eq') {
+            items.push(markListItemDiff(op.b, 'unchanged'));
+            i++;
+            continue;
+        }
+
+        const dels: ListItem[] = [];
+        const ins: ListItem[] = [];
+        while (i < ops.length && ops[i].type !== 'eq') {
+            const cur = ops[i];
+            if (cur.type === 'del') dels.push(cur.a);
+            else if (cur.type === 'ins') ins.push(cur.b);
+            i++;
+        }
+
+        const usedIns = new Set<number>();
+        for (const delItem of dels) {
+            let bestIdx = -1;
+            let bestScore = options.threshold;
+            const delTxt = listItemText(delItem);
+
+            ins.forEach((insItem, idx) => {
+                if (usedIns.has(idx)) return;
+                const score = jaccardSimilarity(delTxt, listItemText(insItem));
+                if (score >= bestScore) {
+                    bestScore = score;
+                    bestIdx = idx;
+                }
+            });
+
+            if (bestIdx >= 0) {
+                usedIns.add(bestIdx);
+                const insItem = ins[bestIdx];
+                const inner = diffBlockSequences(delItem.children, insItem.children, options);
+                items.push({ ...insItem, diff: 'modified', children: inner.blocks });
+            } else {
+                items.push(markListItemDiff(delItem, 'removed'));
+            }
+        }
+
+        ins.forEach((insItem, idx) => {
+            if (!usedIns.has(idx)) {
+                items.push(markListItemDiff(insItem, 'added'));
+            }
+        });
+    }
+
+    return { ...b, items, diff: 'modified' };
+}
+
+function markBlockDiff(block: Block, diff: 'added' | 'removed' | 'unchanged'): Block {
+    if (block.kind === 'thematicBreak' || block.kind === 'pageBreak') return block;
+    if (block.kind === 'paragraph' || block.kind === 'heading') {
+        const text = inlinesToText(block.children);
+        if (diff === 'unchanged') return { ...block, diff: 'unchanged' };
+        return { ...block, diff, children: [{ kind: 'text', value: text, diff }] };
+    }
+    if (block.kind === 'list') {
+        return {
+            ...block,
+            diff,
+            items: block.items.map(it => markListItemDiff(it, diff))
+        };
+    }
+    return { ...block, diff };
+}
+
+function diffTables(a: Block & { kind: 'table' }, b: Block & { kind: 'table' }): Block {
+    const rowText = (r: TableRow) => r.cells.map(c => c.children.map(blockToText).join(' ')).join(' | ');
+    const ops = myersDiff(a.rows, b.rows, (x, y) => rowText(x) === rowText(y));
+    const rows: TableRow[] = [];
+
+    for (const op of ops) {
+        if (op.type === 'eq') rows.push({ ...op.b, diff: 'unchanged' });
+        else if (op.type === 'del') rows.push({ ...op.a, diff: 'removed' });
+        else rows.push({ ...op.b, diff: 'added' });
+    }
+
+    return { ...b, rows, diff: 'modified' };
+}
+
+function fingerprint(block: Block): string {
+    return `${block.kind}:${blockToText(block).replace(/\s+/g, ' ').trim()}`;
+}
+
+export interface DiffOptions {
+    granularity?: 'word' | 'block';
+    similarityThreshold?: number;
+}
+
+export interface DiffResult {
+    document: GDDocument;
+    changes: DataframeValue;
+    summary: DiffSummary & { identical: boolean };
+}
+
+export function diffDocuments(base: GDDocument, target: GDDocument, options: DiffOptions = {}): DiffResult {
+    const granularity = options.granularity ?? 'word';
+    const threshold = options.similarityThreshold ?? 0.45;
+    const {
+        blocks: resultBlocks,
+        addedBlocks,
+        removedBlocks,
+        modifiedBlocks,
+        unchangedBlocks,
+        changeRows
+    } = diffBlockSequences(base.blocks, target.blocks, { granularity, threshold });
 
     const total = addedBlocks + removedBlocks + modifiedBlocks + unchangedBlocks;
     const similarity = total === 0 ? 1 : Number((unchangedBlocks / total).toFixed(4));

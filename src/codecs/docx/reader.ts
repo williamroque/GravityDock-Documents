@@ -184,6 +184,31 @@ export async function decodeDocx(bytes: Uint8Array, options: DocumentDecodeOptio
         return out;
     }
 
+    function mergeAdjacentInlines(inlines: Inline[]): Inline[] {
+        const out: Inline[] = [];
+        for (const node of inlines) {
+            const normalized: Inline = 'children' in node && Array.isArray(node.children)
+                ? ({ ...node, children: mergeAdjacentInlines(node.children) } as Inline)
+                : node;
+            const prev = out[out.length - 1];
+            if (prev && prev.kind === normalized.kind) {
+                if (prev.kind === 'text' && normalized.kind === 'text' && prev.diff === normalized.diff) {
+                    prev.value += normalized.value;
+                    continue;
+                }
+                if (
+                    (prev.kind === 'strong' || prev.kind === 'emphasis' || prev.kind === 'strikethrough' || prev.kind === 'underline') &&
+                    'children' in normalized
+                ) {
+                    prev.children = mergeAdjacentInlines([...prev.children, ...normalized.children]);
+                    continue;
+                }
+            }
+            out.push(normalized);
+        }
+        return out;
+    }
+
     function parseParagraphRuns(p: Element): Inline[] {
         const out: Inline[] = [];
         for (let i = 0; i < p.children.length; i++) {
@@ -215,7 +240,7 @@ export async function decodeDocx(bytes: Uint8Array, options: DocumentDecodeOptio
                 });
             }
         }
-        return out;
+        return mergeAdjacentInlines(out);
     }
 
     function parseBodyElements(container: Element): Block[] {
@@ -276,8 +301,12 @@ export async function decodeDocx(bytes: Uint8Array, options: DocumentDecodeOptio
                     continue;
                 }
 
-                flushAllLists();
                 const inlines = parseParagraphRuns(el);
+                if (!inlinesToText(inlines).trim() && !inlines.some(n => n.kind === 'image')) {
+                    continue;
+                }
+
+                flushAllLists();
 
                 if (styleVal === 'Title' && !docTitle) {
                     docTitle = inlinesToText(inlines);
