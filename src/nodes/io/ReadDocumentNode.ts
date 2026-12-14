@@ -49,7 +49,12 @@ export class ReadDocumentNode extends ExecuteNode {
     ];
 
     async evaluate(inputs: Record<string, any>, properties: Record<string, any>): Promise<Record<string, any>> {
-        const path = String(inputs['Path'] ?? properties['path'] ?? '').trim();
+        const extractPath = (v: any): string => {
+            if (typeof v === 'string') return v.trim();
+            if (v && typeof v === 'object' && typeof v.path === 'string') return v.path.trim();
+            return '';
+        };
+        const path = extractPath(inputs['Path']) || extractPath(properties['path']);
         if (!path) throw new Error('Read Document requires a file path.');
 
         const format = String(properties['format'] || 'auto');

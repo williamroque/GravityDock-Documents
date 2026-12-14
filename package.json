@@ -4,6 +4,7 @@
   "description": "Gravity Dock Documents package",
   "main": "dist/index.js",
   "scripts": {
+    "prebuild": "node scripts/extract-worker.js",
     "build": "esbuild src/index.ts --bundle --outfile=dist/index.js --platform=browser --format=iife --global-name=__GravityDock_Package",
     "build:gdpkg": "npm run build && node scripts/build-gdpkg.js",
     "typecheck": "tsc --noEmit",
@@ -16,6 +17,7 @@
     "typescript": "^5.7.3"
   },
   "dependencies": {
-    "fflate": "^0.8.2"
+    "fflate": "^0.8.2",
+    "pdf-parse": "^2.4.5"
   }
 }
