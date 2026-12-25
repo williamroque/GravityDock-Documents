@@ -4,7 +4,10 @@
   "version": "1.0.0",
   "description": "Universal semantic document abstraction (core:document) for reading, transforming, diffing, theming, previewing, and exporting documents.",
   "main": "dist/index.js",
-  "permissions": ["fs:read", "fs:write"],
+  "permissions": [
+    "fs:read",
+    "fs:write"
+  ],
   "settings": [
     {
       "id": "memoryBudgetMB",
@@ -13,5 +16,8 @@
       "default": 512,
       "description": "Least recently used documents are evicted beyond this budget and recomputed on demand."
     }
-  ]
+  ],
+  "author": "Gravity Dock",
+  "license": "MIT",
+  "minAppVersion": "1.1.0"
 }
