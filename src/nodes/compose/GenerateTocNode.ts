@@ -7,6 +7,7 @@ import { isDocument } from '../../model/document';
 export class GenerateTocNode extends BaseNode {
     readonly typeId = 'documents.toc';
     readonly displayName = 'Generate TOC';
+    readonly description = 'Inserts a table of contents built from document headings up to a chosen depth.';
     readonly category = DocumentsCategory;
     readonly visible = true;
 

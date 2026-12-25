@@ -9,6 +9,7 @@ import { createDocument, isDocument } from '../../model/document';
 export class InsertBlockNode extends BaseNode {
     readonly typeId = 'documents.insert';
     readonly displayName = 'Insert Content';
+    readonly description = 'Inserts a document, Markdown text, dataframe, image, or query render at a chosen position.';
     readonly category = DocumentsCategory;
     readonly visible = true;
 

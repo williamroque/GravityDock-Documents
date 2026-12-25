@@ -6,6 +6,7 @@ import { imageToDocument } from '../../core/extract';
 export class ImageToFigureNode extends BaseNode {
     readonly typeId = 'documents.fromImage';
     readonly displayName = 'Image to Figure';
+    readonly description = 'Wraps an image into a document containing a figure block and optional caption.';
     readonly category = DocumentsCategory;
     readonly visible = true;
 

@@ -7,6 +7,7 @@ import { isDocument } from '../../model/document';
 export class ApplyTextChunksNode extends BaseNode {
     readonly typeId = 'documents.applyChunks';
     readonly displayName = 'Apply Text Chunks';
+    readonly description = 'Writes modified text chunks back into the corresponding blocks of a document.';
     readonly category = DocumentsCategory;
     readonly visible = true;
 

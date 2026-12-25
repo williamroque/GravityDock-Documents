@@ -6,6 +6,7 @@ import { blockToText, isDocument } from '../../model/document';
 export class ExtractTextNode extends BaseNode {
     readonly typeId = 'documents.extractText';
     readonly displayName = 'Extract Plain Text';
+    readonly description = 'Extracts plain text and paragraph strings from a document, optionally including code and tables.';
     readonly category = DocumentsCategory;
     readonly visible = true;
 

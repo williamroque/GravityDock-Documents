@@ -6,6 +6,7 @@ import { dataframeToDocument } from '../../core/extract';
 export class DataframeToTableNode extends BaseNode {
     readonly typeId = 'documents.fromDataframe';
     readonly displayName = 'DataFrame to Table';
+    readonly description = 'Converts a dataframe into a document containing a formatted table and optional caption.';
     readonly category = DocumentsCategory;
     readonly visible = true;
 

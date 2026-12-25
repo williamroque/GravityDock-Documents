@@ -7,6 +7,7 @@ import { isDocument } from '../../model/document';
 export class CleanDocumentNode extends BaseNode {
     readonly typeId = 'documents.clean';
     readonly displayName = 'Clean & Normalize';
+    readonly description = 'Drops empty paragraphs, optionally strips raw blocks, and normalizes smart quotes and spaces.';
     readonly category = DocumentsCategory;
     readonly visible = true;
 

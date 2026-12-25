@@ -8,6 +8,7 @@ import { resolveDocumentTheme } from '../../themes';
 export class SerializeDocumentNode extends BaseNode {
     readonly typeId = 'documents.serialize';
     readonly displayName = 'Serialize Document';
+    readonly description = 'Serializes a document to Markdown, HTML, LaTeX, Jupyter Notebook, JSON, or plain text.';
     readonly category = DocumentsCategory;
     readonly visible = true;
 

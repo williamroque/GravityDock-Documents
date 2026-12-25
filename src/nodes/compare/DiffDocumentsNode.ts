@@ -7,6 +7,7 @@ import { isDocument } from '../../model/document';
 export class DiffDocumentsNode extends BaseNode {
     readonly typeId = 'documents.diff';
     readonly displayName = 'Diff Documents';
+    readonly description = 'Compares two documents at word or block level and outputs a diff document, changes table, and summary.';
     readonly category = DocumentsCategory;
     readonly visible = true;
 

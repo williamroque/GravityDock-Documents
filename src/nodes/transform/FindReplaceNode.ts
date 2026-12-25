@@ -7,6 +7,7 @@ import { isDocument } from '../../model/document';
 export class FindReplaceNode extends BaseNode {
     readonly typeId = 'documents.replace';
     readonly displayName = 'Find & Replace';
+    readonly description = 'Finds and replaces text or regex matches across prose, headings, or all document blocks.';
     readonly category = DocumentsCategory;
     readonly visible = true;
 

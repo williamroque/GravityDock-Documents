@@ -7,6 +7,7 @@ import { isDocument } from '../../model/document';
 export class ExtractTablesNode extends BaseNode {
     readonly typeId = 'documents.extractTables';
     readonly displayName = 'Extract Tables';
+    readonly description = 'Extracts all tables from a document into an array of dataframes with optional type coercion.';
     readonly category = DocumentsCategory;
     readonly visible = true;
 

@@ -7,6 +7,7 @@ import { isDocument } from '../../model/document';
 export class MergeDocumentsNode extends BaseNode {
     readonly typeId = 'documents.merge';
     readonly displayName = 'Merge Documents';
+    readonly description = 'Combines multiple documents into one with optional separators, heading shifts, and a TOC.';
     readonly category = DocumentsCategory;
     readonly visible = true;
 

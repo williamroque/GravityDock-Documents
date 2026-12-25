@@ -7,6 +7,7 @@ import { isDocument } from '../../model/document';
 export class TemplateFillNode extends BaseNode {
     readonly typeId = 'documents.template';
     readonly displayName = 'Template Fill';
+    readonly description = 'Populates template placeholders in a document using input data and static JSON values.';
     readonly category = DocumentsCategory;
     readonly visible = true;
 

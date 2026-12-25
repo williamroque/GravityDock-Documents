@@ -7,6 +7,7 @@ import { isDocument } from '../../model/document';
 export class TransformHeadingsNode extends BaseNode {
     readonly typeId = 'documents.headings';
     readonly displayName = 'Transform Headings';
+    readonly description = 'Shifts heading levels, auto-numbers sections, or fixes skipped heading hierarchy levels.';
     readonly category = DocumentsCategory;
     readonly visible = true;
 

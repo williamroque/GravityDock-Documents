@@ -7,6 +7,7 @@ import { isDocument } from '../../model/document';
 export class SliceTextChunksNode extends BaseNode {
     readonly typeId = 'documents.chunks';
     readonly displayName = 'Slice Text Chunks';
+    readonly description = 'Slices a document into an array of text chunks along with a metadata dataframe.';
     readonly category = DocumentsCategory;
     readonly visible = true;
 

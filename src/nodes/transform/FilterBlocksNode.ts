@@ -7,6 +7,7 @@ import { isDocument } from '../../model/document';
 export class FilterBlocksNode extends BaseNode {
     readonly typeId = 'documents.filter';
     readonly displayName = 'Filter Blocks';
+    readonly description = 'Keeps or drops document blocks matching a comma-separated list of block kinds.';
     readonly category = DocumentsCategory;
     readonly visible = true;
 

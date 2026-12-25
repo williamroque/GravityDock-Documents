@@ -6,6 +6,7 @@ import { computeDocumentStats, extractOutline, isDocument } from '../../model/do
 export class DocumentInfoNode extends BaseNode {
     readonly typeId = 'documents.info';
     readonly displayName = 'Document Info';
+    readonly description = 'Computes metadata, statistics, heading outline, and codec warnings for a document.';
     readonly category = DocumentsCategory;
     readonly visible = true;
 

@@ -6,6 +6,7 @@ import { decodeDocument } from '../../codecs';
 export class ParseDocumentNode extends BaseNode {
     readonly typeId = 'documents.parse';
     readonly displayName = 'Parse Document';
+    readonly description = 'Parses text in Markdown, HTML, LaTeX, Jupyter, JSON, or plain text format into a document.';
     readonly category = DocumentsCategory;
     readonly visible = true;
 

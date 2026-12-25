@@ -44,6 +44,7 @@ function decodeAssetToTRImage(asset: DocumentAsset): Promise<TRImage | null> {
 export class ExtractImagesNode extends BaseNode {
     readonly typeId = 'documents.extractImages';
     readonly displayName = 'Extract Images';
+    readonly description = 'Extracts embedded image assets from a document along with their captions.';
     readonly category = DocumentsCategory;
     readonly visible = true;
 

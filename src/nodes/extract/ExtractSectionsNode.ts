@@ -7,6 +7,7 @@ import { isDocument } from '../../model/document';
 export class ExtractSectionsNode extends BaseNode {
     readonly typeId = 'documents.extractSections';
     readonly displayName = 'Extract Sections';
+    readonly description = 'Extracts document sections matching an optional heading regex at the selected heading level.';
     readonly category = DocumentsCategory;
     readonly visible = true;
 

@@ -7,6 +7,7 @@ import { isDocument } from '../../model/document';
 export class SplitDocumentNode extends BaseNode {
     readonly typeId = 'documents.split';
     readonly displayName = 'Split Document';
+    readonly description = 'Splits a document into multiple documents by heading level, page break, or horizontal rule.';
     readonly category = DocumentsCategory;
     readonly visible = true;
 

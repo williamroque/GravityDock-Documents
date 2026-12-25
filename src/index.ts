@@ -69,6 +69,7 @@ const nodes = [
 const serializableNodes = nodes.map(n => ({
     typeId: n.typeId,
     displayName: n.displayName,
+    description: n.description,
     nodeInterface: n.nodeInterface,
     category: n.category,
     visible: n.visible,

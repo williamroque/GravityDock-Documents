@@ -7,6 +7,7 @@ import { createDocument } from '../../model/document';
 export class CreateDocumentNode extends BaseNode {
     readonly typeId = 'documents.create';
     readonly displayName = 'Create Document';
+    readonly description = 'Creates a document from title, metadata, and Markdown body text.';
     readonly category = DocumentsCategory;
     readonly visible = true;
 

@@ -8,6 +8,7 @@ import { computeDocumentStats } from '../../model/document';
 export class ReadDocumentNode extends ExecuteNode {
     readonly typeId = 'documents.read';
     readonly displayName = 'Read Document';
+    readonly description = 'Reads a document file from disk and decodes it with summary statistics and warnings.';
     readonly category = DocumentsCategory;
     readonly visible = true;
 

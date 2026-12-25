@@ -38,6 +38,7 @@ export interface DocumentPreviewData {
 export class ShowDocumentNode extends RenderNode {
     readonly typeId = 'documents.show';
     readonly displayName = 'Show Document';
+    readonly description = 'Renders one or more documents as a styled preview with paginated, reader, diff, or AST views.';
     readonly category = DocumentsCategory;
     readonly visible = true;
 

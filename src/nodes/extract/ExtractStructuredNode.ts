@@ -7,6 +7,7 @@ import { isDocument } from '../../model/document';
 export class ExtractStructuredNode extends BaseNode {
     readonly typeId = 'documents.extractItems';
     readonly displayName = 'Extract Structured Items';
+    readonly description = 'Extracts links, code blocks, citations, equations, or footnotes from a document into a dataframe.';
     readonly category = DocumentsCategory;
     readonly visible = true;
 

@@ -12,6 +12,7 @@ declare const gravityDock: GravityDockAPI;
 export class WriteDocumentNode extends ExecuteNode {
     readonly typeId = 'documents.write';
     readonly displayName = 'Write Document';
+    readonly description = 'Writes a document to disk as PDF, DOCX, HTML, Markdown, LaTeX, EPUB, IPYNB, JSON, or text.';
     readonly category = DocumentsCategory;
     readonly visible = true;
 
