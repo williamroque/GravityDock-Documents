@@ -1,4 +1,4 @@
-import type { DocumentRef, GDDocument } from '@gravitydock/types';
+import { StaleRefError, type DocumentRef, type GDDocument } from '@gravitydock/types';
 import { computeDocumentStats } from './document';
 
 interface StoreEntry {
@@ -50,6 +50,8 @@ class DocumentStore {
 
         const stats = computeDocumentStats(doc);
         return {
+            __gdRef: 1,
+            kind: 'core:document',
             __documentRef: 1,
             id,
             epoch,
@@ -57,21 +59,31 @@ class DocumentStore {
             blockCount: stats.blockCount,
             wordCount: stats.wordCount,
             assetCount: stats.assetCount,
+            approxBytes: bytes,
             ...(doc.diffSummary ? { isDiff: true } : {})
         };
     }
 
     get(ref: DocumentRef): GDDocument {
         if (ref.epoch !== epoch) {
-            throw new Error('Document reference is from a previous session. Re-run the upstream node.');
+            throw new StaleRefError(ref?.id, 'Document reference is from a previous session. Re-run the upstream node.');
         }
         const entry = this.entries.get(ref.id);
         if (!entry) {
-            throw new Error(`Document '${ref.id}' was evicted from memory. Increase 'Document memory budget (MB)' in package settings or re-run.`);
+            throw new StaleRefError(ref?.id, `Document '${ref.id}' was evicted from memory. Increase 'Document memory budget (MB)' in package settings or re-run.`);
         }
         this.entries.delete(ref.id);
         this.entries.set(ref.id, entry);
         return entry.doc;
+    }
+
+    release(ids: string[]): void {
+        for (const id of ids) {
+            const entry = this.entries.get(id);
+            if (!entry) continue;
+            this.entries.delete(id);
+            this.totalBytes -= entry.bytes;
+        }
     }
 }
 

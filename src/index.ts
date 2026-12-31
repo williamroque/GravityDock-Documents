@@ -1,5 +1,7 @@
-import type { GravityDockAPI } from '@gravitydock/types';
-import { registerBuiltinCodecs } from './codecs';
+import type { DocumentRef, GravityDockAPI } from '@gravitydock/types';
+import { encodeDocument, registerBuiltinCodecs } from './codecs';
+import { renderDocumentToHtml } from './core/renderHtml';
+import { documentStore } from './model/store';
 import { initRuntime } from './runtime';
 import { unwrapInputs, wrapOutputs } from './transport';
 import { DocumentThemeSections } from './themes';
@@ -78,16 +80,36 @@ const serializableNodes = nodes.map(n => ({
     outputs: n.outputs,
     properties: n.properties,
     dynamicInputs: n.dynamicInputs,
-    dynamicOutputs: n.dynamicOutputs
+    dynamicOutputs: n.dynamicOutputs,
+    hydrationPolicy: (n as any).hydrationPolicy,
+    cacheKey: (n as any).cacheKey
 }));
 
 gravityDock.registerNodes(serializableNodes);
 gravityDock.registerThemeSections(DocumentThemeSections);
 
-gravityDock.onEvaluateNode(async ({ typeId, inputs, properties }) => {
-    if (typeId === 'documents.__resolveRef') {
-        return { Document: unwrapInputs(inputs?.Document) };
+gravityDock.registerRefProvider?.({
+    resolve: async (ref) => {
+        return documentStore.get(ref as DocumentRef);
+    },
+    toClipboard: async (ref) => {
+        const doc = documentStore.get(ref as DocumentRef);
+        const html = renderDocumentToHtml(doc);
+        let text = '';
+        try {
+            const md = await encodeDocument(doc, 'markdown');
+            text = typeof md === 'string' ? md : new TextDecoder('utf-8').decode(md);
+        } catch {
+            text = html.replace(/<[^>]*>/g, '').trim();
+        }
+        return { text, html };
+    },
+    release: (ids) => {
+        documentStore.release(ids);
     }
+});
+
+gravityDock.onEvaluateNode(async ({ typeId, inputs, properties }) => {
     const node = nodes.find(n => n.typeId === typeId);
     if (!node) {
         throw new Error(`Unknown node type: ${typeId}`);

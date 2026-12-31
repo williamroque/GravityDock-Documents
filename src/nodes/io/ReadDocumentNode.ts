@@ -11,6 +11,7 @@ export class ReadDocumentNode extends ExecuteNode {
     readonly description = 'Reads a document file from disk and decodes it with summary statistics and warnings.';
     readonly category = DocumentsCategory;
     readonly visible = true;
+    readonly hydrationPolicy = 'lazy' as const;
 
     readonly inputs: InputDefinition[] = [
         { name: 'Path', acceptsType: ['core:path', 'core:string'] }
