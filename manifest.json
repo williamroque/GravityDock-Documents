@@ -1,7 +1,7 @@
 {
   "id": "com.gravitydock.documents",
   "name": "Documents",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Universal semantic document abstraction (core:document) for reading, transforming, diffing, theming, previewing, and exporting documents.",
   "main": "dist/index.js",
   "permissions": [
